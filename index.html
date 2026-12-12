@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="AddressFinder – intelligente Suche nach öffentlichen Orten anhand visueller Merkmale.">
+  <title>AddressFinder – AI Satellite Search</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <header class="header">
+    <a class="logo" href="#">
+      <span class="logo-icon">⌖</span>
+      <span>Address<span class="accent">Finder</span></span>
+    </a>
+
+    <div class="header-status">
+      <span class="status-dot"></span>
+      AI SYSTEM
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="intro">
+      <div class="eyebrow">INTELLIGENT GEO SEARCH</div>
+      <h1>Find places.<br><span>Discover locations.</span></h1>
+      <p>Beschreibe ein sichtbares Merkmal und lass AddressFinder passende öffentliche Standorte untersuchen.</p>
+    </section>
+
+    <section class="workspace">
+
+      <aside class="search-panel">
+
+        <div class="panel-heading">
+          <div>
+            <span class="small-label">SEARCH ENGINE</span>
+            <h2>Neue Suche</h2>
+          </div>
+          <span class="ai-badge">✦ AI</span>
+        </div>
+
+        <form id="searchForm">
+
+          <label for="feature">Gesuchtes Merkmal</label>
+          <textarea
+            id="feature"
+            placeholder="z. B. Gebäude mit rotem Dach..."
+            required
+            maxlength="300"
+          ></textarea>
+
+          <label for="city">Stadt <span class="required">*</span></label>
+          <input
+            id="city"
+            type="text"
+            placeholder="z. B. Kempten"
+            required
+            maxlength="100"
+          >
+
+          <label for="postcode">Postleitzahl <span class="optional">(optional)</span></label>
+          <input
+            id="postcode"
+            type="text"
+            placeholder="z. B. 87435"
+            maxlength="10"
+          >
+
+          <button type="submit" id="searchButton">
+            <span>⌕</span>
+            Suche vorbereiten
+          </button>
+
+        </form>
+
+        <div class="search-info">
+          <span>✦</span>
+          <p>Die KI soll später verfügbare Luftbilder analysieren und Treffer nach visueller Übereinstimmung bewerten.</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="system-info">
+          <div class="system-row">
+            <span>Adressdaten</span>
+            <span class="system-value">OpenStreetMap</span>
+          </div>
+          <div class="system-row">
+            <span>Kartenansicht</span>
+            <span class="system-value">Leaflet</span>
+          </div>
+          <div class="system-row">
+            <span>Bildanalyse</span>
+            <span class="system-value pending">In Entwicklung</span>
+          </div>
+        </div>
+
+      </aside>
+
+      <section class="map-panel">
+
+        <div class="map-header">
+          <div>
+            <span class="small-label">GEOGRAPHIC VIEW</span>
+            <h2>Satellitenkarte</h2>
+          </div>
+          <span class="map-tag">MAP VIEW</span>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="map-footer">
+          <span>© OpenStreetMap contributors</span>
+          <span>AddressFinder Maps</span>
+        </div>
+
+      </section>
+
+    </section>
+
+    <section class="results-section">
+
+      <div class="results-header">
+        <div>
+          <span class="small-label">AI ANALYSIS</span>
+          <h2>Suchergebnisse</h2>
+        </div>
+        <span class="results-count" id="resultCount">0 Treffer</span>
+      </div>
+
+      <div id="results" class="empty-state">
+        <div class="empty-icon">⌖</div>
+        <h3>Noch keine Ergebnisse</h3>
+        <p>Starte eine Suche, um den Suchvorgang vorzubereiten.</p>
+      </div>
+
+      <div id="message" class="message" role="status"></div>
+
+    </section>
+
+    <footer>
+      <span>AddressFinder © 2026</span>
+      <span>Intelligent Geospatial Search</span>
+    </footer>
+
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
