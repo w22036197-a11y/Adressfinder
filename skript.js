@@ -9,6 +9,7 @@ const resultCount = document.getElementById("resultCount");
 const message = document.getElementById("message");
 
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
+
 const OVERPASS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter"
@@ -16,6 +17,20 @@ const OVERPASS = [
 
 let markers = [];
 let searchRunning = false;
+
+// Prüfen, ob alle benötigten HTML-Elemente existieren
+if (
+  !form ||
+  !featureInput ||
+  !cityInput ||
+  !postcodeInput ||
+  !searchButton ||
+  !results ||
+  !resultCount ||
+  !message
+) {
+  console.error("AddressFinder: Ein benötigtes HTML-Element fehlt.");
+}
 
 // --------------------------------------------------
 // KARTE
@@ -101,8 +116,6 @@ function getAddress(tags) {
 }
 
 function isPublicOrCommercial(tags) {
-  const building = tags.building || "";
-
   const allowedBuildings = [
     "commercial",
     "retail",
@@ -131,7 +144,7 @@ function isPublicOrCommercial(tags) {
   ];
 
   return (
-    allowedBuildings.includes(building) ||
+    allowedBuildings.includes(tags.building) ||
     publicAmenities.includes(tags.amenity) ||
     Boolean(tags.shop) ||
     Boolean(tags.office) ||
@@ -171,7 +184,7 @@ async function findCity(city, postcode) {
 }
 
 // --------------------------------------------------
-// ÖFFENTLICHE UND GEWERBLICHE KANDIDATEN SUCHEN
+// ÖFFENTLICHE UND GEWERBLICHE STANDORTE SUCHEN
 // --------------------------------------------------
 
 async function findCandidates(bounds) {
@@ -183,7 +196,7 @@ async function findCandidates(bounds) {
   const bbox = `${south},${west},${north},${east}`;
 
   const query = `
-    [out:json][timeout:35][maxsize:5000000];
+    [out:json][timeout:35];
     (
       nwr["building"~"^(commercial|retail|industrial|church|school|hospital|public|government|university|civic|hotel|warehouse|office)$"](${bbox});
       nwr["amenity"~"^(school|hospital|place_of_worship|library|townhall|theatre|museum|community_centre)$"](${bbox});
@@ -276,7 +289,7 @@ function renderCandidates(elements, postcode) {
 
   const group = [];
 
-  candidates.slice(0, 100).forEach((candidate, index) => {
+  candidates.slice(0, 100).forEach(candidate => {
     const tags = candidate.tags;
     const coordinates = candidate.coordinates;
 
@@ -322,12 +335,14 @@ function renderCandidates(elements, postcode) {
 
   resultCount.textContent = `${group.length} Kandidaten`;
 
-  const bounds = L.latLngBounds(
+  const mapBounds = L.latLngBounds(
     candidates.slice(0, 100).map(item => item.coordinates)
   );
 
-  if (bounds.isValid()) {
-    map.fitBounds(bounds, { padding: [35, 35] });
+  if (mapBounds.isValid()) {
+    map.fitBounds(mapBounds, {
+      padding: [35, 35]
+    });
   }
 }
 
@@ -335,79 +350,88 @@ function renderCandidates(elements, postcode) {
 // SUCHE STARTEN
 // --------------------------------------------------
 
-form.addEventListener("submit", async event => {
-  event.preventDefault();
+if (form) {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
 
-  if (searchRunning) return;
+    if (searchRunning) return;
 
-  const feature = featureInput.value.trim();
-  const city = cityInput.value.trim();
-  const postcode = postcodeInput.value.trim();
+    const feature = featureInput.value.trim();
+    const city = cityInput.value.trim();
+    const postcode = postcodeInput.value.trim();
 
-  if (!feature || !city) {
-    showMessage("Bitte Merkmal und Stadt eingeben.");
-    return;
-  }
+    if (!feature || !city) {
+      showMessage("Bitte Merkmal und Stadt eingeben.");
+      return;
+    }
 
-  if (postcode && !/^[0-9A-Za-z -]{3,10}$/.test(postcode)) {
-    showMessage("Bitte eine gültige Postleitzahl eingeben.");
-    return;
-  }
+    if (postcode && !/^[0-9A-Za-z -]{3,10}$/.test(postcode)) {
+      showMessage("Bitte eine gültige Postleitzahl eingeben.");
+      return;
+    }
 
-  searchRunning = true;
-  searchButton.disabled = true;
-  searchButton.textContent = "Suche läuft ...";
+    searchRunning = true;
 
-  results.innerHTML = `
-    <div class="empty-state">
-      <div class="empty-icon">⌖</div>
-      <h3>Standorte werden gesucht</h3>
-      <p>Geografische Kartendaten werden abgefragt.</p>
-    </div>
-  `;
+    searchButton.disabled = true;
+    searchButton.textContent = "Suche läuft ...";
 
-  resultCount.textContent = "Suche läuft";
-
-  clearMarkers();
-
-  try {
-    showMessage("Schritt 1/2: Stadt wird gesucht ...");
-
-    const location = await findCity(city, postcode);
-
-    const lat = Number(location.lat);
-    const lon = Number(location.lon);
-
-    map.setView([lat, lon], 13);
-
-    showMessage("Schritt 2/2: Öffentliche und gewerbliche Standorte werden gesucht ...");
-
-    const bounds = location.boundingbox.map(Number);
-
-    const elements = await findCandidates(bounds);
-
-    renderCandidates(elements, postcode);
-
-    showMessage(
-      `Geografische Suche für ${city} abgeschlossen. ` +
-      `Gesuchtes Merkmal: ${feature}. ` +
-      "Eine visuelle KI-Bildprüfung ist noch nicht integriert."
-    );
-
-  } catch (error) {
     results.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">!</div>
-        <h3>Suche nicht möglich</h3>
-        <p>${escapeHTML(error.message)}</p>
+        <div class="empty-icon">⌖</div>
+        <h3>Standorte werden gesucht</h3>
+        <p>Geografische Kartendaten werden abgefragt.</p>
       </div>
     `;
 
-    resultCount.textContent = "0 Ergebnisse";
-    showMessage("Bitte versuche es später erneut.");
-  } finally {
-    searchRunning = false;
-    searchButton.disabled = false;
-    searchButton.innerHTML = "<span>⌕</span> Suche vorbereiten";
-  }
-});
+    resultCount.textContent = "Suche läuft";
+
+    clearMarkers();
+
+    try {
+      showMessage("Schritt 1/2: Stadt wird gesucht ...");
+
+      const location = await findCity(city, postcode);
+
+      const lat = Number(location.lat);
+      const lon = Number(location.lon);
+
+      map.setView([lat, lon], 13);
+
+      showMessage(
+        "Schritt 2/2: Öffentliche und gewerbliche Standorte werden gesucht ..."
+      );
+
+      const bounds = location.boundingbox.map(Number);
+
+      const elements = await findCandidates(bounds);
+
+      renderCandidates(elements, postcode);
+
+      showMessage(
+        `Geografische Suche für ${city} abgeschlossen. ` +
+        `Gesuchtes Merkmal: ${feature}. ` +
+        "Eine visuelle KI-Bildprüfung ist noch nicht integriert."
+      );
+
+    } catch (error) {
+      console.error("AddressFinder-Suchfehler:", error);
+
+      results.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">!</div>
+          <h3>Suche nicht möglich</h3>
+          <p>${escapeHTML(error.message)}</p>
+        </div>
+      `;
+
+      resultCount.textContent = "0 Ergebnisse";
+      showMessage("Bitte versuche es später erneut.");
+
+    } finally {
+      searchRunning = false;
+
+      searchButton.disabled = false;
+      searchButton.innerHTML = "<span>⌕</span> Suche vorbereiten";
+    }
+  });
+}
